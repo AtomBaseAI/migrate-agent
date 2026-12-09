@@ -1,0 +1,30 @@
+{
+  "name": "migration-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Schema-checked, exact Postgres-to-Postgres migration tool with a browser UI",
+  "scripts": {
+    "dev": "bun run server.ts",
+    "start": "bun run server.ts",
+    "typecheck": "tsc --noEmit",
+    "smoke": "bun run scripts/smoke-test.ts",
+    "fixtures:setup": "bun run scripts/ui-fixtures.ts setup",
+    "fixtures:teardown": "bun run scripts/ui-fixtures.ts teardown",
+    "api-test": "bun run scripts/api-test.ts",
+    "fixtures:verify": "bun run scripts/ui-fixtures.ts verify",
+    "migrate": "bun run scripts/migrate.ts",
+    "check": "bun run scripts/schema-check.ts",
+    "connection-check": "bun run scripts/connection-check.ts",
+    "api:dev-prod": "bun run scripts/api-dev-prod.ts"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "bun-types": "latest",
+    "typescript": "^5.9.3"
+  }
+}
