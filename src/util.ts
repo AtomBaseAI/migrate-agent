@@ -150,6 +150,39 @@ export function errorText(error: unknown): string {
   return String(error);
 }
 
+const SSL_UNSUPPORTED = /does not support SSL|SSL connections|SSL is not enabled|server does not support ssl/i;
+const SSL_REQUIRED = /SSL is required|SSL off|no pg_hba|sslmode.*disable/i;
+
+/**
+ * Connect, letting the server decide SSL. Some hosts (e.g. bare Postgres on a
+ * plain port) have no SSL support, others require it. If the first attempt
+ * fails with an SSL mismatch, retry with the opposite setting.
+ */
+export async function connectWithSslFallback(
+  parsed: ParsedDatabaseUrl,
+  label: string,
+): Promise<Client> {
+  try {
+    return await connectWithRetry(
+      () => new Client(clientConfig(parsed)),
+      label,
+      1,
+    );
+  } catch (error) {
+    const message = errorText(error);
+    if (!SSL_UNSUPPORTED.test(message) && !SSL_REQUIRED.test(message)) {
+      throw error;
+    }
+    const fallback: ClientConfig = {
+      ...clientConfig(parsed),
+      ssl: SSL_UNSUPPORTED.test(message)
+        ? false
+        : { rejectUnauthorized: false },
+    };
+    return connectWithRetry(() => new Client(fallback), label);
+  }
+}
+
 /**
  * Connect with a short retry. Neon serverless branches may be asleep and take a
  * while to wake; a single 20s attempt used to surface as an opaque

@@ -15,7 +15,7 @@ import { runMigration } from "./src/migrate";
 import {
   clientConfig,
   connectionSummary,
-  connectWithRetry,
+  connectWithSslFallback,
   errorMessage,
   errorText,
   isValidSchemaName,
@@ -137,20 +137,16 @@ async function handleSchemaCheck(
 
   try {
     const [src, dst] = await Promise.all([
-      connectWithRetry(
-        () => new Client(clientConfig(sourceParsed)),
-        "source database",
-      ).then((client) => {
+      connectWithSslFallback(sourceParsed, "source database").then((client) => {
         source = client;
         return client;
       }),
-      connectWithRetry(
-        () => new Client(clientConfig(destinationParsed)),
-        "destination database",
-      ).then((client) => {
-        destination = client;
-        return client;
-      }),
+      connectWithSslFallback(destinationParsed, "destination database").then(
+        (client) => {
+          destination = client;
+          return client;
+        },
+      ),
     ]);
 
     const [sourceSnapshot, destinationSnapshot] = await Promise.all([

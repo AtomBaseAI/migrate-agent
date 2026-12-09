@@ -12,6 +12,7 @@ import type {
 import {
   clientConfig,
   connectWithRetry,
+  connectWithSslFallback,
   errorMessage,
   errorText,
   isValidSchemaName,
@@ -100,15 +101,9 @@ export async function runMigration(job: Job, opts: MigrationOptions): Promise<vo
     const secrets = [srcParsed.password, dstParsed.password];
 
     setPhase(job, "connecting", "Connecting to source database", 1);
-    src = await connectWithRetry(
-      () => new Client(clientConfig(sourceParsed)),
-      "source database",
-    );
+    src = await connectWithSslFallback(sourceParsed, "source database");
     setPhase(job, "connecting", "Connecting to destination database", 2);
-    dst = await connectWithRetry(
-      () => new Client(clientConfig(destinationParsed)),
-      "destination database",
-    );
+    dst = await connectWithSslFallback(destinationParsed, "destination database");
     addLog(job, "info", "Connected to source and destination databases");
 
     setPhase(job, "introspecting", "Reading source schema", 3);
